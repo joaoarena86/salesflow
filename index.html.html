@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SalesFlow | Sistema de Gestão de Vendas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        :root {
+            --bg-dark: #050505;
+            --bg-card: #0f0f0f;
+            --orange: #FF6D00;
+            --orange-light: #FF9800;
+            --orange-dark: #E65100;
+            --success: #00C853;
+            --danger: #FF3B30;
+            --info: #2196F3;
+            --text-dim: #a0a0a0;
+            --border: #1f1f1f;
+        }
+        
+        .app-container { display: flex; min-height: 100vh; }
+        
+        .sidebar {
+            width: 280px;
+            background: var(--bg-card);
+            border-right: 1px solid rgba(255, 109, 0, 0.2);
+            padding: 32px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sidebar-header {
+            padding: 0 24px 24px;
+            border-bottom: 1px solid rgba(255, 109, 0, 0.2);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .sidebar-header h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--orange), var(--orange-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .sidebar-header p { font-size: 0.7rem; color: var(--orange); letter-spacing: 2px; margin-top: 4px; }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 24px;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+            margin: 4px 0;
+        }
+        .nav-item:hover { background: rgba(255, 109, 0, 0.08); color: var(--orange); }
+        .nav-item.active {
+            background: rgba(255, 109, 0, 0.12);
+            border-left-color: var(--orange);
+            color: var(--orange);
+        }
+        .nav-item i { width: 24px; font-size: 1.2rem; }
+        
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 32px 40px;
+        }
+        
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 109, 0, 0.2);
+        }
+        .content-header h2 { font-size: 1.5rem; font-weight: 600; color: var(--orange); }
+        .user-info { display: flex; align-items: center; gap: 20px; }
+        .user-avatar {
+            width: 45px; height: 45px;
+            background: rgba(255, 109, 0, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--orange);
+        }
+        .user-avatar i { color: var(--orange); font-size: 1.2rem; }
+        .btn-logout {
+            background: transparent;
+            border: 1px solid rgba(255, 109, 0, 0.3);
+            padding: 8px 20px;
+            border-radius: 40px;
+            color: var(--orange);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-logout:hover { background: rgba(255, 109, 0, 0.1); }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .metric-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 24px;
+            border: 1px solid rgba(255, 109, 0, 0.15);
+            transition: all 0.3s;
+            cursor: pointer;
+            text-align: center;
+        }
+        .metric-card:hover {
+            border-color: var(--orange);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(255, 109, 0, 0.1);
+        }
+        .metric-card i { font-size: 32px; color: var(--orange); margin-bottom: 12px; }
+        .metric-value { font-size: 1.8rem; font-weight: 800; color: var(--orange); }
+        .metric-label { color: var(--text-dim); font-size: 0.8rem; margin-top: 4px; }
+        
+        .btn-orange {
+            background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+            border: none;
+            padding: 12px 28px;
+            border-radius: 40px;
+            color: #0a0a0a;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-orange:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255, 109, 0, 0.3); }
+        .btn-outline-orange {
+            background: transparent;
+            border: 1px solid var(--orange);
+            padding: 10px 24px;
+            border-radius: 40px;
+            color: var(--orange);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-outline-orange:hover { background: rgba(255, 109, 0, 0.1); }
+        .btn-outline-danger {
+            background: transparent;
+            border: 1px solid var(--danger);
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: var(--danger);
+            cursor: pointer;
+        }
+        
+        /* Listas organizadas */
+        .list-container {
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 109, 0, 0.15);
+            overflow: hidden;
+        }
+        .list-header {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            background: rgba(255, 109, 0, 0.1);
+            padding: 14px 20px;
+            font-weight: 600;
+            color: var(--orange);
+            border-bottom: 1px solid var(--border);
+        }
+        .list-item {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .list-item:hover { background: rgba(255, 109, 0, 0.05); }
+        .list-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .delete-btn { background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 1rem; }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid rgba(255, 109, 0, 0.3);
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 0.85rem; color: var(--orange); }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            background: #0a0a0a;
+            border: 1px solid #1f1f1f;
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: white;
+        }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--orange); }
+        
+        .login-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #050505 0%, #0f0f0f 100%);
+        }
+        .login-card {
+            background: rgba(15, 15, 15, 0.95);
+            border-radius: 32px;
+            padding: 48px;
+            width: 420px;
+            max-width: 90%;
+            border: 1px solid rgba(255, 109, 0, 0.3);
+            text-align: center;
+        }
+        .login-card h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--orange), var(--orange-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .input-premium {
+            width: 100%;
+            background: #0a0a0a;
+            border: 1px solid #1f1f1f;
+            border-radius: 40px;
+            padding: 14px 20px;
+            color: white;
+            margin-bottom: 16px;
+        }
+        
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 109, 0, 0.1);
+        }
+        .chart-row { display: flex; gap: 20px; flex-wrap: wrap; }
+        .chart-box { flex: 1; min-width: 250px; background: #0a0a0a; border-radius: 16px; padding: 16px; }
+        .chart-box canvas { max-height: 200px; width: 100%; }
+        
+        /* Calculadora de Comissão */
+        .calculator-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 32px;
+            border: 1px solid rgba(255, 109, 0, 0.15);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .calc-result {
+            background: #0a0a0a;
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 24px;
+            text-align: center;
+        }
+        .calc-commission {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--orange);
+        }
+        
+        @media (max-width: 900px) {
+            .sidebar { width: 80px; }
+            .sidebar-header h1, .sidebar-header p, .nav-item span { display: none; }
+            .main-content { margin-left: 80px; padding: 20px; }
+            .nav-item { justify-content: center; }
+            .nav-item i { margin: 0; }
+            .list-header, .list-item { grid-template-columns: 1fr; gap: 8px; }
+        }
+    </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+    // ========== AUTENTICAÇÃO ==========
+    let currentUser = null;
+    let users = [];
+    let salesData = { clientes: [], produtos: [], vendas: [], metaMensal: 5000, comissaoPercent: 10 };
+    
+    function loadUsers() { const saved = localStorage.getItem('salesflow_users'); users = saved ? JSON.parse(saved) : []; }
+    function saveUsers() { localStorage.setItem('salesflow_users', JSON.stringify(users)); }
+    
+    function loadUserData() {
+        if (!currentUser) return;
+        const saved = localStorage.getItem(`salesflow_data_${currentUser.id}`);
+        if (saved) { salesData = JSON.parse(saved); }
+        else {
+            salesData = { clientes: [], produtos: [], vendas: [], metaMensal: 5000, comissaoPercent: 10 };
+        }
+    }
+    function saveUserData() { if (currentUser) localStorage.setItem(`salesflow_data_${currentUser.id}`, JSON.stringify(salesData)); }
+    
+    function registerUser(nome, email, senha) {
+        if (senha.length < 6) { alert('Senha deve ter no mínimo 6 caracteres'); return false; }
+        if (users.find(u => u.email === email)) { alert('E-mail já cadastrado'); return false; }
+        users.push({ id: Date.now().toString(), nome, email, senha });
+        saveUsers();
+        alert('Cadastro realizado! Faça login.');
+        return true;
+    }
+    function loginUser(email, senha, lembrar = true) {
+        const user = users.find(u => u.email === email && u.senha === senha);
+        if (user) {
+            currentUser = user;
+            if (lembrar) localStorage.setItem('salesflow_session', JSON.stringify({ id: user.id }));
+            loadUserData();
+            renderApp();
+            return true;
+        }
+        alert('E-mail ou senha incorretos');
+        return false;
+    }
+    function logoutUser() { localStorage.removeItem('salesflow_session'); currentUser = null; renderLogin(); }
+    
+    function checkSession() {
+        const session = localStorage.getItem('salesflow_session');
+        if (session) {
+            const sessionData = JSON.parse(session);
+            const user = users.find(u => u.id === sessionData.id);
+            if (user) { currentUser = user; loadUserData(); renderApp(); return true; }
+        }
+        renderLogin(); return false;
+    }
+    
+    // ========== CRUD ==========
+    function addCliente(nome, telefone, email, endereco) {
+        salesData.clientes.push({ id: Date.now(), nome, telefone, email, endereco, dataCadastro: new Date().toISOString() });
+        saveUserData();
+        renderClientes();
+        atualizarDashboard();
+    }
+    function deleteCliente(id) { salesData.clientes = salesData.clientes.filter(c => c.id !== id); saveUserData(); renderClientes(); atualizarDashboard(); }
+    
+    function addProduto(nome, preco, comissao) {
+        salesData.produtos.push({ id: Date.now(), nome, preco: parseFloat(preco), comissao: parseFloat(comissao) });
+        saveUserData();
+        renderProdutos();
+        atualizarDashboard();
+    }
+    function deleteProduto(id) { salesData.produtos = salesData.produtos.filter(p => p.id !== id); saveUserData(); renderProdutos(); atualizarDashboard(); }
+    
+    function addVenda(clienteId, produtoId, quantidade, formaPagamento, parcelas = 1) {
+        const cliente = salesData.clientes.find(c => c.id == clienteId);
+        const produto = salesData.produtos.find(p => p.id == produtoId);
+        if (!cliente || !produto) return;
+        const valorTotal = produto.preco * quantidade;
+        const comissao = (valorTotal * produto.comissao) / 100;
+        salesData.vendas.push({
+            id: Date.now(),
+            clienteId: parseInt(clienteId),
+            clienteNome: cliente.nome,
+            produtoId: parseInt(produtoId),
+            produtoNome: produto.nome,
+            quantidade: parseInt(quantidade),
+            valorUnitario: produto.preco,
+            valorTotal: valorTotal,
+            comissao: comissao,
+            formaPagamento: formaPagamento,
+            parcelas: parseInt(parcelas),
+            data: new Date().toISOString()
+        });
+        saveUserData();
+        renderVendas();
+        atualizarDashboard();
+    }
+    function deleteVenda(id) { salesData.vendas = salesData.vendas.filter(v => v.id !== id); saveUserData(); renderVendas(); atualizarDashboard(); }
+    
+    function getVendasMes() {
+        const agora = new Date();
+        const mesAtual = agora.getMonth();
+        const anoAtual = agora.getFullYear();
+        return salesData.vendas.filter(v => {
+            const data = new Date(v.data);
+            return data.getMonth() === mesAtual && data.getFullYear() === anoAtual;
+        });
+    }
+    
+    function getTotalVendasMes() { return getVendasMes().reduce((sum, v) => sum + v.valorTotal, 0); }
+    function getTotalComissaoMes() { return getVendasMes().reduce((sum, v) => sum + v.comissao, 0); }
+    function getProgressoMeta() { return (getTotalVendasMes() / salesData.metaMensal) * 100; }
+    
+    // ========== GRÁFICOS ==========
+    let vendasChart = null;
+    function criarGraficos() {
+        const ctx = document.getElementById('vendasChart');
+        if (!ctx) return;
+        const ultimasVendas = [...salesData.vendas].reverse().slice(0, 7);
+        const labels = ultimasVendas.map(v => new Date(v.data).toLocaleDateString());
+        const valores = ultimasVendas.map(v => v.valorTotal);
+        if (vendasChart) vendasChart.destroy();
+        vendasChart = new Chart(ctx, {
+            type: 'bar',
+            data: { labels: labels, datasets: [{ label: 'Vendas (R$)', data: valores, backgroundColor: '#FF6D00', borderRadius: 8 }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#a0a0a0' } } }, scales: { y: { ticks: { color: '#a0a0a0' }, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { ticks: { color: '#a0a0a0' } } } }
+        });
+    }
+    
+    // ========== RENDERIZAÇÃO COM LISTAS ORGANIZADAS ==========
+    let currentAba = 'dashboard';
+    
+    function atualizarDashboard() {
+        const container = document.getElementById('dashboardContent');
+        if (!container || currentAba !== 'dashboard') return;
+        const totalClientes = salesData.clientes.length;
+        const totalProdutos = salesData.produtos.length;
+        const totalVendas = salesData.vendas.length;
+        const vendasMes = getTotalVendasMes();
+        const comissaoMes = getTotalComissaoMes();
+        const progressoMeta = getProgressoMeta();
+        
+        container.innerHTML = `
+            <div class="metrics-grid">
+                <div class="metric-card"><i class="fas fa-users"></i><div class="metric-value">${totalClientes}</div><div class="metric-label">Clientes</div></div>
+                <div class="metric-card"><i class="fas fa-box"></i><div class="metric-value">${totalProdutos}</div><div class="metric-label">Produtos</div></div>
+                <div class="metric-card"><i class="fas fa-shopping-cart"></i><div class="metric-value">${totalVendas}</div><div class="metric-label">Vendas</div></div>
+                <div class="metric-card"><i class="fas fa-dollar-sign"></i><div class="metric-value">R$ ${vendasMes.toLocaleString()}</div><div class="metric-label">Vendas no Mês</div></div>
+                <div class="metric-card"><i class="fas fa-percent"></i><div class="metric-value">${progressoMeta.toFixed(1)}%</div><div class="metric-label">Meta</div></div>
+                <div class="metric-card"><i class="fas fa-coins"></i><div class="metric-value">R$ ${comissaoMes.toLocaleString()}</div><div class="metric-label">Comissão</div></div>
+            </div>
+            <div class="chart-container">
+                <h3 style="color: var(--orange); margin-bottom: 16px;">📊 Últimas Vendas</h3>
+                <div class="chart-box"><canvas id="vendasChart"></canvas></div>
+            </div>
+            <div style="background: #0a0a0a; border-radius: 20px; padding: 24px; border: 1px solid rgba(255,109,0,0.15);">
+                <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
+                    <div><h3 style="color: var(--orange);">🎯 Meta do Mês</h3><p>Meta: R$ ${salesData.metaMensal.toLocaleString()}</p><p>Faltam: R$ ${Math.max(0, salesData.metaMensal - vendasMes).toLocaleString()}</p></div>
+                    <div><h3 style="color: var(--orange);">💰 Comissão</h3><p>Percentual padrão: ${salesData.comissaoPercent}%</p><p>Comissão acumulada: R$ ${comissaoMes.toLocaleString()}</p></div>
+                </div>
+                <div style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-top: 20px; overflow: hidden;">
+                    <div style="width: ${Math.min(progressoMeta, 100)}%; height: 100%; background: linear-gradient(90deg, var(--orange), var(--orange-light)); border-radius: 10px;"></div>
+                </div>
+            </div>
+        `;
+        setTimeout(() => criarGraficos(), 100);
+    }
+    
+    function renderClientes() {
+        const container = document.getElementById('clientesContent');
+        if (!container) return;
+        if (salesData.clientes.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding: 60px;"><i class="fas fa-users" style="font-size: 48px; color: var(--orange); margin-bottom: 16px;"></i><p>Nenhum cliente cadastrado</p><button class="btn-orange" style="margin-top: 16px;" onclick="showModal('cliente')">+ Adicionar Cliente</button></div>`;
+            return;
+        }
+        let html = `<div style="margin-bottom: 20px;"><button class="btn-orange" onclick="showModal('cliente')">+ Novo Cliente</button></div>
+                    <div class="list-container">
+                        <div class="list-header"><div>Nome</div><div>Telefone</div><div>E-mail</div><div>Endereço</div><div style="text-align:right;">Ações</div></div>`;
+        salesData.clientes.forEach(c => {
+            html += `<div class="list-item">
+                        <div>${c.nome}</div>
+                        <div>${c.telefone || '-'}</div>
+                        <div>${c.email || '-'}</div>
+                        <div>${c.endereco || '-'}</div>
+                        <div class="list-actions"><button class="delete-btn" onclick="deleteCliente(${c.id})"><i class="fas fa-trash"></i></button></div>
+                     </div>`;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+    }
+    
+    function renderProdutos() {
+        const container = document.getElementById('produtosContent');
+        if (!container) return;
+        if (salesData.produtos.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding: 60px;"><i class="fas fa-box" style="font-size: 48px; color: var(--orange); margin-bottom: 16px;"></i><p>Nenhum produto cadastrado</p><button class="btn-orange" style="margin-top: 16px;" onclick="showModal('produto')">+ Adicionar Produto</button></div>`;
+            return;
+        }
+        let html = `<div style="margin-bottom: 20px;"><button class="btn-orange" onclick="showModal('produto')">+ Novo Produto</button></div>
+                    <div class="list-container">
+                        <div class="list-header"><div>Produto</div><div>Preço (R$)</div><div>Comissão (%)</div><div style="text-align:right;">Ações</div></div>`;
+        salesData.produtos.forEach(p => {
+            html += `<div class="list-item">
+                        <div>${p.nome}</div>
+                        <div>R$ ${p.preco.toFixed(2)}</div>
+                        <div>${p.comissao}%</div>
+                        <div class="list-actions"><button class="delete-btn" onclick="deleteProduto(${p.id})"><i class="fas fa-trash"></i></button></div>
+                     </div>`;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+    }
+    
+    function renderVendas() {
+        const container = document.getElementById('vendasContent');
+        if (!container) return;
+        if (salesData.vendas.length === 0) {
+            container.innerHTML = `<div style="text-align:center; padding: 60px;"><i class="fas fa-shopping-cart" style="font-size: 48px; color: var(--orange); margin-bottom: 16px;"></i><p>Nenhuma venda registrada</p><button class="btn-orange" style="margin-top: 16px;" onclick="showModal('venda')">+ Registrar Venda</button></div>`;
+            return;
+        }
+        let html = `<div style="margin-bottom: 20px;"><button class="btn-orange" onclick="showModal('venda')">+ Nova Venda</button></div>
+                    <div class="list-container">
+                        <div class="list-header"><div>Cliente</div><div>Produto</div><div>Qtd</div><div>Valor Total</div><div>Comissão</div><div>Pagamento</div><div>Data</div><div style="text-align:right;">Ações</div></div>`;
+        [...salesData.vendas].reverse().forEach(v => {
+            html += `<div class="list-item">
+                        <div>${v.clienteNome}</div>
+                        <div>${v.produtoNome}</div>
+                        <div>${v.quantidade}</div>
+                        <div>R$ ${v.valorTotal.toFixed(2)}</div>
+                        <div>R$ ${v.comissao.toFixed(2)}</div>
+                        <div>${v.formaPagamento}${v.parcelas > 1 ? `/${v.parcelas}x` : ''}</div>
+                        <div>${new Date(v.data).toLocaleDateString()}</div>
+                        <div class="list-actions"><button class="delete-btn" onclick="deleteVenda(${v.id})"><i class="fas fa-trash"></i></button></div>
+                     </div>`;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+    }
+    
+    function renderRelatorios() {
+        const container = document.getElementById('relatoriosContent');
+        if (!container) return;
+        const vendasPorProduto = {};
+        salesData.vendas.forEach(v => {
+            if (!vendasPorProduto[v.produtoNome]) vendasPorProduto[v.produtoNome] = 0;
+            vendasPorProduto[v.produtoNome] += v.valorTotal;
+        });
+        let topProdutosHtml = '<div style="background:#0a0a0a; border-radius:20px; padding:20px;">';
+        if (Object.keys(vendasPorProduto).length === 0) {
+            topProdutosHtml += '<p style="text-align:center;">Nenhuma venda registrada</p>';
+        } else {
+            Object.entries(vendasPorProduto).sort((a,b) => b[1] - a[1]).forEach(([nome, total]) => {
+                topProdutosHtml += `<div style="display:flex; justify-content:space-between; margin-bottom:12px;"><span>${nome}</span><span>R$ ${total.toLocaleString()}</span></div>`;
+            });
+        }
+        topProdutosHtml += '</div>';
+        
+        const vendasPorMes = {};
+        salesData.vendas.forEach(v => {
+            const mes = new Date(v.data).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+            if (!vendasPorMes[mes]) vendasPorMes[mes] = 0;
+            vendasPorMes[mes] += v.valorTotal;
+        });
+        let vendasMensaisHtml = '<div style="background:#0a0a0a; border-radius:20px; padding:20px; margin-top:20px;">';
+        if (Object.keys(vendasPorMes).length === 0) {
+            vendasMensaisHtml += '<p style="text-align:center;">Nenhum dado disponível</p>';
+        } else {
+            Object.entries(vendasPorMes).slice(-6).forEach(([mes, total]) => {
+                vendasMensaisHtml += `<div style="display:flex; justify-content:space-between; margin-bottom:12px;"><span>${mes}</span><span>R$ ${total.toLocaleString()}</span></div>`;
+            });
+        }
+        vendasMensaisHtml += '</div>';
+        
+        container.innerHTML = `<h3 style="color: var(--orange); margin-bottom: 20px;">📊 Produtos Mais Vendidos</h3>${topProdutosHtml}
+                               <h3 style="color: var(--orange); margin: 30px 0 20px;">📈 Vendas por Mês</h3>${vendasMensaisHtml}`;
+    }
+    
+    function renderCalculadora() {
+        const container = document.getElementById('calculadoraContent');
+        if (!container) return;
+        container.innerHTML = `
+            <div class="calculator-card">
+                <h3 style="color: var(--orange); margin-bottom: 24px; text-align:center;">🧮 Calculadora de Comissão</h3>
+                <div class="form-group"><label>💰 Valor Total de Vendas (R$)</label><input type="number" id="calcVendas" placeholder="Ex: 22000" step="100"></div>
+                <div class="form-group"><label>📊 Percentual de Comissão (%)</label><input type="number" id="calcComissao" value="${salesData.comissaoPercent}" step="0.5"></div>
+                <button class="btn-orange" id="calcBtn" style="width:100%;">Calcular Comissão</button>
+                <div id="calcResultado" class="calc-result">
+                    <p style="color: var(--text-dim);">Preencha os valores acima e clique em calcular</p>
+                </div>
+            </div>
+        `;
+        document.getElementById('calcBtn')?.addEventListener('click', () => {
+            const vendas = parseFloat(document.getElementById('calcVendas').value);
+            const comissaoPercent = parseFloat(document.getElementById('calcComissao').value);
+            if (isNaN(vendas) || isNaN(comissaoPercent)) {
+                document.getElementById('calcResultado').innerHTML = '<p style="color: var(--danger);">Preencha valores válidos</p>';
+                return;
+            }
+            const comissao = (vendas * comissaoPercent) / 100;
+            document.getElementById('calcResultado').innerHTML = `
+                <p>📊 <strong>Resumo da Comissão</strong></p>
+                <div style="margin-top: 16px;">
+                    <p>Vendas: <strong style="color: var(--orange);">R$ ${vendas.toLocaleString()}</strong></p>
+                    <p>Comissão: <strong style="color: var(--orange);">${comissaoPercent}%</strong></p>
+                    <hr style="margin: 16px 0; border-color: var(--border);">
+                    <p style="font-size: 1.2rem;">💰 Você vai receber:</p>
+                    <div class="calc-commission">R$ ${comissao.toLocaleString()}</div>
+                </div>
+            `;
+        });
+    }
+    
+    function renderConfiguracoes() {
+        const container = document.getElementById('configuracoesContent');
+        if (!container) return;
+        container.innerHTML = `
+            <div style="max-width: 500px; margin: 0 auto;">
+                <div style="background: #0a0a0a; border-radius: 20px; padding: 28px; margin-bottom: 20px;">
+                    <h3 style="color: var(--orange); margin-bottom: 20px;">🎯 Metas e Comissões</h3>
+                    <div class="form-group"><label>Meta Mensal (R$)</label><input type="number" id="metaMensal" value="${salesData.metaMensal}" step="1000"></div>
+                    <div class="form-group"><label>Comissão Padrão (%)</label><input type="number" id="comissaoPercent" value="${salesData.comissaoPercent}" step="1"></div>
+                    <button class="btn-orange" id="saveConfigBtn">Salvar Configurações</button>
+                </div>
+                <div style="background: #0a0a0a; border-radius: 20px; padding: 28px; margin-bottom: 20px;">
+                    <h3 style="color: var(--orange); margin-bottom: 20px;">🔐 Alterar Senha</h3>
+                    <div class="form-group"><label>Senha Atual</label><input type="password" id="oldPass"></div>
+                    <div class="form-group"><label>Nova Senha (6+ caracteres)</label><input type="password" id="newPass"></div>
+                    <div class="form-group"><label>Confirmar</label><input type="password" id="confirmPass"></div>
+                    <button class="btn-orange" id="changePassBtn">Alterar Senha</button>
+                </div>
+                <div style="background: #0a0a0a; border-radius: 20px; padding: 28px;">
+                    <h3 style="color: var(--orange); margin-bottom: 20px;">⚠️ Dados</h3>
+                    <button class="btn-outline-danger" id="resetDataBtn" style="width:100%;">Resetar Todos os Dados</button>
+                    <button class="btn-outline-danger" id="deleteAccountBtn" style="width:100%; margin-top: 12px;">Excluir Minha Conta</button>
+                </div>
+            </div>
+        `;
+        document.getElementById('saveConfigBtn')?.addEventListener('click', () => {
+            salesData.metaMensal = parseFloat(document.getElementById('metaMensal').value);
+            salesData.comissaoPercent = parseFloat(document.getElementById('comissaoPercent').value);
+            saveUserData();
+            atualizarDashboard();
+            alert('Configurações salvas!');
+        });
+        document.getElementById('changePassBtn')?.addEventListener('click', () => {
+            const oldPass = document.getElementById('oldPass').value;
+            const newPass = document.getElementById('newPass').value;
+            const confirmPass = document.getElementById('confirmPass').value;
+            if (newPass !== confirmPass) { alert('As senhas não conferem'); return; }
+            if (currentUser.senha !== oldPass) { alert('Senha atual incorreta'); return; }
+            currentUser.senha = newPass;
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) users[userIndex].senha = newPass;
+            saveUsers();
+            alert('Senha alterada!');
+        });
+        document.getElementById('resetDataBtn')?.addEventListener('click', () => {
+            if (confirm('⚠️ Apagar TODOS os dados?')) {
+                salesData = { clientes: [], produtos: [], vendas: [], metaMensal: 5000, comissaoPercent: 10 };
+                saveUserData();
+                renderApp();
+                alert('Dados resetados!');
+            }
+        });
+        document.getElementById('deleteAccountBtn')?.addEventListener('click', () => {
+            if (confirm('❌ Excluir conta permanentemente?')) {
+                users = users.filter(u => u.id !== currentUser.id);
+                saveUsers();
+                localStorage.removeItem(`salesflow_data_${currentUser.id}`);
+                localStorage.removeItem('salesflow_session');
+                currentUser = null;
+                renderLogin();
+            }
+        });
+    }
+    
+    function renderConteudo(aba) {
+        if (aba === 'dashboard') atualizarDashboard();
+        else if (aba === 'clientes') renderClientes();
+        else if (aba === 'produtos') renderProdutos();
+        else if (aba === 'vendas') renderVendas();
+        else if (aba === 'relatorios') renderRelatorios();
+        else if (aba === 'calculadora') renderCalculadora();
+        else if (aba === 'configuracoes') renderConfiguracoes();
+    }
+    
+    function showModal(tipo) {
+        const modal = document.getElementById('genericModal');
+        const title = document.getElementById('modalTitle');
+        const body = document.getElementById('modalBody');
+        
+        if (tipo === 'cliente') {
+            title.innerHTML = '➕ Novo Cliente';
+            body.innerHTML = `<div class="form-group"><label>Nome</label><input type="text" id="cliNome" placeholder="Nome completo"></div>
+                              <div class="form-group"><label>Telefone</label><input type="text" id="cliTelefone" placeholder="(00) 00000-0000"></div>
+                              <div class="form-group"><label>E-mail</label><input type="email" id="cliEmail" placeholder="cliente@email.com"></div>
+                              <div class="form-group"><label>Endereço</label><input type="text" id="cliEndereco" placeholder="Cidade/UF"></div>`;
+            document.getElementById('modalConfirm').onclick = () => {
+                const nome = document.getElementById('cliNome').value;
+                if (nome) addCliente(nome, document.getElementById('cliTelefone').value, document.getElementById('cliEmail').value, document.getElementById('cliEndereco').value);
+                modal.style.display = 'none';
+            };
+        } else if (tipo === 'produto') {
+            title.innerHTML = '➕ Novo Produto';
+            body.innerHTML = `<div class="form-group"><label>Nome do Produto</label><input type="text" id="prodNome" placeholder="Ex: Camiseta"></div>
+                              <div class="form-group"><label>Preço (R$)</label><input type="number" id="prodPreco" step="0.01" placeholder="0.00"></div>
+                              <div class="form-group"><label>Comissão (%)</label><input type="number" id="prodComissao" value="${salesData.comissaoPercent}" step="1"></div>`;
+            document.getElementById('modalConfirm').onclick = () => {
+                const nome = document.getElementById('prodNome').value;
+                const preco = document.getElementById('prodPreco').value;
+                const comissao = document.getElementById('prodComissao').value;
+                if (nome && preco) addProduto(nome, preco, comissao);
+                modal.style.display = 'none';
+            };
+        } else if (tipo === 'venda') {
+            if (salesData.clientes.length === 0) { alert('Cadastre um cliente primeiro!'); modal.style.display = 'none'; return; }
+            if (salesData.produtos.length === 0) { alert('Cadastre um produto primeiro!'); modal.style.display = 'none'; return; }
+            title.innerHTML = '💰 Registrar Venda';
+            let clientesOptions = '<option value="">Selecione o cliente</option>';
+            let produtosOptions = '<option value="">Selecione o produto</option>';
+            salesData.clientes.forEach(c => clientesOptions += `<option value="${c.id}">${c.nome}</option>`);
+            salesData.produtos.forEach(p => produtosOptions += `<option value="${p.id}">${p.nome} - R$ ${p.preco.toFixed(2)} (${p.comissao}% comissão)</option>`);
+            body.innerHTML = `<div class="form-group"><label>Cliente</label><select id="vendaCliente">${clientesOptions}</select></div>
+                              <div class="form-group"><label>Produto</label><select id="vendaProduto">${produtosOptions}</select></div>
+                              <div class="form-group"><label>Quantidade</label><input type="number" id="vendaQtd" value="1" min="1"></div>
+                              <div class="form-group"><label>Forma de Pagamento</label><select id="vendaPagamento"><option>Dinheiro</option><option>Cartão de Crédito</option><option>Cartão de Débito</option><option>PIX</option><option>Boleto</option></select></div>
+                              <div class="form-group"><label>Parcelas</label><input type="number" id="vendaParcelas" value="1" min="1" max="12"></div>`;
+            document.getElementById('modalConfirm').onclick = () => {
+                const clienteId = document.getElementById('vendaCliente').value;
+                const produtoId = document.getElementById('vendaProduto').value;
+                const qtd = document.getElementById('vendaQtd').value;
+                const pagamento = document.getElementById('vendaPagamento').value;
+                const parcelas = document.getElementById('vendaParcelas').value;
+                if (clienteId && produtoId) addVenda(clienteId, produtoId, qtd, pagamento, parcelas);
+                modal.style.display = 'none';
+            };
+        }
+        modal.style.display = 'flex';
+    }
+    
+    function closeModal() { document.getElementById('genericModal').style.display = 'none'; }
+    
+    window.addCliente = addCliente; window.deleteCliente = deleteCliente;
+    window.addProduto = addProduto; window.deleteProduto = deleteProduto;
+    window.addVenda = addVenda; window.deleteVenda = deleteVenda;
+    window.showModal = showModal; window.closeModal = closeModal;
+    
+    function renderApp() {
+        const app = document.getElementById('app');
+        app.innerHTML = `
+            <div class="app-container">
+                <div class="sidebar">
+                    <div class="sidebar-header"><h1>SalesFlow</h1><p>Gestão de Vendas</p></div>
+                    <div class="nav-item ${currentAba === 'dashboard' ? 'active' : ''}" onclick="setAba('dashboard')"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></div>
+                    <div class="nav-item ${currentAba === 'clientes' ? 'active' : ''}" onclick="setAba('clientes')"><i class="fas fa-users"></i><span>Clientes</span></div>
+                    <div class="nav-item ${currentAba === 'produtos' ? 'active' : ''}" onclick="setAba('produtos')"><i class="fas fa-box"></i><span>Produtos</span></div>
+                    <div class="nav-item ${currentAba === 'vendas' ? 'active' : ''}" onclick="setAba('vendas')"><i class="fas fa-shopping-cart"></i><span>Vendas</span></div>
+                    <div class="nav-item ${currentAba === 'relatorios' ? 'active' : ''}" onclick="setAba('relatorios')"><i class="fas fa-chart-bar"></i><span>Relatórios</span></div>
+                    <div class="nav-item ${currentAba === 'calculadora' ? 'active' : ''}" onclick="setAba('calculadora')"><i class="fas fa-calculator"></i><span>Calculadora</span></div>
+                    <div class="nav-item ${currentAba === 'configuracoes' ? 'active' : ''}" onclick="setAba('configuracoes')"><i class="fas fa-cog"></i><span>Configurações</span></div>
+                </div>
+                <div class="main-content">
+                    <div class="content-header">
+                        <h2 id="abaTitle">Dashboard</h2>
+                        <div class="user-info">
+                            <div class="user-avatar"><i class="fas fa-user"></i></div>
+                            <span>${currentUser.nome || currentUser.email}</span>
+                            <button class="btn-logout" onclick="logoutUser()">Sair</button>
+                        </div>
+                    </div>
+                    <div id="dashboardContent"></div>
+                    <div id="clientesContent" style="display:none;"></div>
+                    <div id="produtosContent" style="display:none;"></div>
+                    <div id="vendasContent" style="display:none;"></div>
+                    <div id="relatoriosContent" style="display:none;"></div>
+                    <div id="calculadoraContent" style="display:none;"></div>
+                    <div id="configuracoesContent" style="display:none;"></div>
+                </div>
+            </div>
+            <div id="genericModal" class="modal">
+                <div class="modal-content">
+                    <h3 id="modalTitle" style="color: var(--orange); margin-bottom: 20px;"></h3>
+                    <div id="modalBody"></div>
+                    <div style="display: flex; gap: 12px; margin-top: 24px;">
+                        <button class="btn-orange" id="modalConfirm" style="flex:1;">Salvar</button>
+                        <button class="btn-outline-orange" onclick="closeModal()" style="flex:1;">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        setAba(currentAba);
+    }
+    
+    function setAba(aba) {
+        currentAba = aba;
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.querySelector(`.nav-item[onclick="setAba('${aba}')"]`).classList.add('active');
+        const titles = { dashboard: 'Dashboard', clientes: 'Clientes', produtos: 'Produtos', vendas: 'Vendas', relatorios: 'Relatórios', calculadora: 'Calculadora', configuracoes: 'Configurações' };
+        document.getElementById('abaTitle').innerText = titles[aba];
+        const containers = ['dashboardContent', 'clientesContent', 'produtosContent', 'vendasContent', 'relatoriosContent', 'calculadoraContent', 'configuracoesContent'];
+        containers.forEach(c => { const el = document.getElementById(c); if (el) el.style.display = 'none'; });
+        document.getElementById(`${aba}Content`).style.display = 'block';
+        renderConteudo(aba);
+    }
+    window.setAba = setAba;
+    
+    function renderLogin() {
+        const app = document.getElementById('app');
+        app.innerHTML = `
+            <div class="login-screen">
+                <div class="login-card">
+                    <h1>SalesFlow</h1>
+                    <p style="margin-bottom: 32px;">Sistema de Gestão de Vendas</p>
+                    <div id="authForm"></div>
+                </div>
+            </div>
+        `;
+        let isLogin = true;
+        function showLogin() {
+            isLogin = true;
+            document.getElementById('authForm').innerHTML = `
+                <input type="email" id="loginEmail" class="input-premium" placeholder="E-mail">
+                <input type="password" id="loginSenha" class="input-premium" placeholder="Senha">
+                <div style="margin: 12px 0; text-align: left;"><label><input type="checkbox" id="lembrarCheck" checked> Lembrar-me</label></div>
+                <button id="loginBtn" class="btn-orange" style="width:100%;">Entrar</button>
+                <div style="text-align:center; margin-top: 20px; color: var(--text-dim);">Não tem conta? <a id="switchToRegister" style="color: var(--orange); cursor:pointer;">Criar Conta</a></div>
+            `;
+            document.getElementById('loginBtn').onclick = () => { const email = document.getElementById('loginEmail').value; const senha = document.getElementById('loginSenha').value; const lembrar = document.getElementById('lembrarCheck').checked; loginUser(email, senha, lembrar); };
+            document.getElementById('switchToRegister').onclick = showRegister;
+        }
+        function showRegister() {
+            isLogin = false;
+            document.getElementById('authForm').innerHTML = `
+                <input type="text" id="regNome" class="input-premium" placeholder="Nome">
+                <input type="email" id="regEmail" class="input-premium" placeholder="E-mail">
+                <input type="password" id="regSenha" class="input-premium" placeholder="Senha (mínimo 6)">
+                <button id="registerBtn" class="btn-orange" style="width:100%; margin-top: 16px;">Criar Conta</button>
+                <div style="text-align:center; margin-top: 20px; color: var(--text-dim);">Já tem conta? <a id="switchToLogin" style="color: var(--orange); cursor:pointer;">Fazer Login</a></div>
+            `;
+            document.getElementById('registerBtn').onclick = () => { const nome = document.getElementById('regNome').value; const email = document.getElementById('regEmail').value; const senha = document.getElementById('regSenha').value; if (registerUser(nome, email, senha)) showLogin(); };
+            document.getElementById('switchToLogin').onclick = showLogin;
+        }
+        showLogin();
+    }
+    
+    loadUsers();
+    checkSession();
+</script>
+</body>
+</html>
